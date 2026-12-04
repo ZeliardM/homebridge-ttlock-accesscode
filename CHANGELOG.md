@@ -1,4 +1,88 @@
 # Changelog
+
+## [v3.0.0](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.0)
+
+### Breaking Changes
+
+- [breaking-change] Make the published plugin TTLock only, bring over the homebridge-kasa-python fixes, and update dependencies [#151](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/151) (@ZeliardM)
+
+### Featured Changes
+
+- [enhancement] Add Battery Service for DIRIGERA Doors [14f0c75](https://github.com/ZeliardM/homebridge-ttlock-accesscode/commit/14f0c753ff42c32ed15c6ab02ef4d8e34a870b8e) (@ZeliardM)
+- [feature] Add a Reduce Device Logging option [#173](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/173) (@ZeliardM)
+
+### Bug Fixes
+
+- [fix] Fix polling, list paging, deadline and setup UI problems found in review [#174](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/174) (@ZeliardM)
+- [fix] Remove a missing lock only after the offline interval of running time [#172](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/172) (@ZeliardM)
+- [fix] Keep a published release published when a late release flow updates it [#154](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/154) (@ZeliardM)
+- [fix] Read a caret version range with its upper bound [#152](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/152) (@ZeliardM)
+
+### Other Changes
+
+- [other] Update homebridge, eslint, @types/node, plugin-ui-utils and axios [#175](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/175) (@ZeliardM)
+- [other] Bring workflow fixes over from homebridge-kasa-python [#171](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/171) (@ZeliardM)
+- Bump the npm_and_yarn group across 1 directory with 6 updates [#166](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/166) (@dependabot[bot])
+- npm-dev(deps-dev): bump @types/node from 26.6.6 to 26.6.7 [#165](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/165) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.73.0 to 8.74.0 [#164](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/164) (@dependabot[bot])
+- [enhancement] Refresh dependency tooling and transitive packages [#163](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/163) (@ZeliardM)
+- [other] Update Stylistic to 6.0.1 [#162](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/162) (@ZeliardM)
+- [other] Update ESLint and resolve minimatch audit findings [#161](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/161) (@ZeliardM)
+- npm(deps): bump @homebridge/plugin-ui-utils from 2.2.7 to 2.3.0 [#160](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/160) (@dependabot[bot])
+- npm(deps): bump axios from 1.21.0 to 1.21.1 [#159](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/159) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.72.1 to 8.72.2 [#158](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/158) (@dependabot[bot])
+- [other] Update rimraf to 6.1.4 [#157](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/157) (@ZeliardM)
+- [other] Refresh ESLint and plugin-ui-utils to their latest versions [#156](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/156) (@ZeliardM)
+- [other] Build and type check against Homebridge 2.5.0 [#155](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/155) (@ZeliardM)
+- [other] Update tooling and align the supported Node minimum [#153](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/153) (@ZeliardM)
+- npm-dev(deps-dev): bump eslint from 10.12.0 to 10.13.0 [#150](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/150) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.71.2 to 8.72.0 [#149](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/149) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.71.1 to 8.71.2 [#146](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/146) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.71.0 to 8.71.1 [#145](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/145) (@dependabot[bot])
+- npm-dev(deps-dev): bump eslint from 10.11.0 to 10.12.0 [#144](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/144) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.70.1 to 8.71.0 [#142](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/142) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.70.0 to 8.70.1 [#136](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/136) (@dependabot[bot])
+- npm-dev(deps-dev): bump eslint from 10.10.0 to 10.11.0 [#135](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/135) (@dependabot[bot])
+- npm-dev(deps-dev): bump eslint from 10.9.1 to 10.10.0 [#134](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/134) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.69.0 to 8.70.0 [#130](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/130) (@dependabot[bot])
+- npm(deps): bump axios from 1.19.0 to 1.20.0 [#129](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/129) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.68.0 to 8.69.0 [#128](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/128) (@dependabot[bot])
+- npm-dev(deps-dev): bump eslint from 10.8.1 to 10.9.1 [#126](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/126) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.67.0 to 8.68.0 [#124](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/124) (@dependabot[bot])
+- npm(deps): bump @homebridge/plugin-ui-utils from 2.2.5 to 2.2.6 [#123](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/123) (@dependabot[bot])
+- npm-dev(deps-dev): bump eslint from 10.8.0 to 10.8.1 [#122](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/122) (@dependabot[bot])
+- npm-dev(deps-dev): bump homebridge from 2.3.1 to 2.4.0 [#121](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/121) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.66.0 to 8.67.0 [#119](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/119) (@dependabot[bot])
+- npm-dev(deps-dev): bump homebridge from 2.2.1 to 2.3.1 [#118](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/118) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.65.0 to 8.66.0 [#117](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/117) (@dependabot[bot])
+- npm(deps): bump axios from 1.18.1 to 1.19.0 [#116](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/116) (@dependabot[bot])
+- npm(deps): bump @homebridge/plugin-ui-utils from 2.2.4 to 2.2.5 [#114](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/114) (@dependabot[bot])
+- npm-dev(deps-dev): bump eslint from 10.7.0 to 10.8.0 [#111](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/111) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.63.0 to 8.65.0 [#110](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/110) (@dependabot[bot])
+- npm-dev(deps-dev): bump homebridge from 2.1.1 to 2.2.1 [#109](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/109) (@dependabot[bot])
+- npm-dev(deps-dev): bump homebridge from 2.1.0 to 2.1.1 [#106](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/106) (@dependabot[bot])
+- npm-dev(deps-dev): bump eslint from 10.6.0 to 10.7.0 [#105](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/105) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.62.1 to 8.63.0 [#103](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/103) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.61.1 to 8.62.1 [#100](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/100) (@dependabot[bot])
+- npm-dev(deps-dev): bump eslint from 10.5.0 to 10.6.0 [#99](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/99) (@dependabot[bot])
+- npm(deps): bump axios from 1.18.0 to 1.18.1 [#97](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/97) (@dependabot[bot])
+- Bump form-data from 4.0.5 to 4.0.6 in the npm_and_yarn group across 1 directory [#94](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/94) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.61.0 to 8.61.1 [#92](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/92) (@dependabot[bot])
+- npm(deps): bump axios from 1.17.0 to 1.18.0 [#91](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/91) (@dependabot[bot])
+- npm-dev(deps-dev): bump eslint from 10.4.1 to 10.5.0 [#89](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/89) (@dependabot[bot])
+- npm-dev(deps-dev): bump @types/node from 25.9.1 to 25.9.3 [#88](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/88) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.60.1 to 8.61.0 [#87](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/87) (@dependabot[bot])
+- npm-dev(deps-dev): bump homebridge from 2.0.2 to 2.1.0 [#86](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/86) (@dependabot[bot])
+- npm(deps): bump axios from 1.16.1 to 1.17.0 [#85](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/85) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.60.0 to 8.60.1 [#84](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/84) (@dependabot[bot])
+- npm(deps): bump dirigera from 1.8.0 to 1.8.1 [#83](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/83) (@dependabot[bot])
+- npm-dev(deps-dev): bump eslint from 10.4.0 to 10.4.1 [#82](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/82) (@dependabot[bot])
+- npm(deps): bump @homebridge/plugin-ui-utils from 2.2.3 to 2.2.4 [#81](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/81) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.59.4 to 8.60.0 [#80](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/80) (@dependabot[bot])
+- Convert beta releases (v2.4.0-beta.0, v3.0.0-beta.0, v3.0.0-beta.1, v3.0.0-beta.2, v3.0.0-beta.3, v3.0.0-beta.4, v3.0.0-beta.5) to regular release v3.0.0 [beta-to-release] (@github-actions)
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-ttlock-accesscode/compare/v2.3.0...v3.0.0
+
 ## [v3.0.0-beta.5](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.0-beta.5) (2026-12-04)
 
 ### Featured Changes
