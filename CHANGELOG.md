@@ -7,6 +7,7 @@
 
 ### Bug Fixes
 
+- [fix] Fix polling, list paging, deadline and setup UI problems found in review [#174](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/174) (@ZeliardM)
 - [fix] Remove a missing lock only after the offline interval of running time [#172](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/172) (@ZeliardM)
 
 ### Other Changes
