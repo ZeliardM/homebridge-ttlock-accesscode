@@ -1,6 +1,10 @@
 # Changelog
 ## [v3.0.0-beta.5](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.0-beta.5)
 
+### Bug Fixes
+
+- [fix] Remove a missing lock only after the offline interval of running time [#172](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/172) (@ZeliardM)
+
 ### Other Changes
 
 - [other] Bring workflow fixes over from homebridge-kasa-python [#171](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/171) (@ZeliardM)
