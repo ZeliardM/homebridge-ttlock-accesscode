@@ -13,18 +13,30 @@ export class SimpleMutex {
   private _locked = false;
   private _waiting: Array<() => void> = [];
 
+  // True while held, and while anyone waits for it
+  get locked(): boolean {
+    return this._locked;
+  }
+
   async acquire(): Promise<() => void> {
-    while (this._locked) {
+    if (this._locked) {
+      // Release hands the mutex straight to the next waiter, so waiters get it in order and nobody can take it
+      // in between
       await new Promise<void>(resolve => this._waiting.push(resolve));
+    } else {
+      this._locked = true;
     }
-    this._locked = true;
+    let released = false;
     return () => {
-      this._locked = false;
-      if (this._waiting.length > 0) {
-        const next = this._waiting.shift();
-        if (next) {
-          next();
-        }
+      if (released) {
+        return;
+      }
+      released = true;
+      const next = this._waiting.shift();
+      if (next) {
+        next();
+      } else {
+        this._locked = false;
       }
     };
   }
@@ -37,21 +49,38 @@ export function deferAndCombine<T, U>(
 ): (arg?: U) => Promise<T> {
   let requests: { resolve: (value: T) => void; reject: (reason?: unknown) => void }[] = [];
   let timer: NodeJS.Timeout | null = null;
+  let running = false;
+
+  const schedule = () => {
+    if (!timer && !running) {
+      timer = setTimeout(processRequests, timeout);
+    }
+  };
 
   const processRequests = () => {
+    timer = null;
+    running = true;
     const currentRequests = requests;
     requests = [];
     let result: Promise<T>;
-    if (fn.length === 0) {
-      result = (fn as () => Promise<T>)();
-    } else {
-      result = (fn as (requestCount: number) => Promise<T>)(currentRequests.length);
+    try {
+      if (fn.length === 0) {
+        result = (fn as () => Promise<T>)();
+      } else {
+        result = (fn as (requestCount: number) => Promise<T>)(currentRequests.length);
+      }
+    } catch (error) {
+      result = Promise.reject(error);
     }
+    // One run at a time: requests that arrive while fn is running wait for it to settle, then get their own run.
     result
       .then(value => currentRequests.forEach(req => req.resolve(value)))
       .catch(error => currentRequests.forEach(req => req.reject(error)))
       .finally(() => {
-        timer = null;
+        running = false;
+        if (requests.length > 0) {
+          schedule();
+        }
       });
   };
 
@@ -62,19 +91,35 @@ export function deferAndCombine<T, U>(
 
     return new Promise<T>((resolve, reject) => {
       requests.push({ resolve, reject });
-
-      if (!timer) {
-        timer = setTimeout(processRequests, timeout);
-      }
+      schedule();
     });
   };
+}
+
+// Whether the promise settles within ms, either way. The timer is cleared as soon as it does.
+export async function settlesWithin(promise: Promise<unknown>, ms: number): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<boolean>(resolve => {
+    timer = setTimeout(() => resolve(false), ms);
+  });
+  try {
+    return await Promise.race([promise.then(() => true, () => true), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function isObjectLike(candidate: unknown): candidate is Record<string, unknown> {
   return typeof candidate === 'object' && candidate !== null || typeof candidate === 'function';
 }
 
-export async function loadPackageConfig(logger: Logging): Promise<{ name: string; version: string; engines: { node: string } }> {
+export interface PackageConfig {
+  name: string;
+  version: string;
+  engines: { homebridge: string; node: string };
+}
+
+export async function loadPackageConfig(logger: Logging): Promise<PackageConfig> {
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
   const packageConfigPath = path.join(__dirname, '..', 'package.json');
   const log: Logger = prefixLogger(logger, '[Package Config]');
@@ -142,13 +187,15 @@ export function satisfiesVersion(currentVersion: string, requiredVersion: string
   const versions = requiredVersion.split('||').map(v => v.trim());
   const [currentMajor, currentMinor, currentPatch] = parseVersionParts(currentVersion);
 
+  // Each alternative is a caret range (a bare version is read as one): at least that version, within the same major
+  // version, or the same minor version for 0.x. So "^22 || ^24" accepts 22.x and 24.x, but not 23 or 25.
   return versions.some(version => {
     const [requiredMajor, requiredMinor, requiredPatch] = parseVersionParts(version);
 
-    if (currentMajor > requiredMajor) {
-      return true;
+    if (currentMajor !== requiredMajor) {
+      return false;
     }
-    if (currentMajor < requiredMajor) {
+    if (requiredMajor === 0 && currentMinor !== requiredMinor) {
       return false;
     }
     if (currentMinor > requiredMinor) {
