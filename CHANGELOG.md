@@ -1,5 +1,5 @@
 # Changelog
-## [v3.0.0-beta.5](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.0-beta.5)
+## [v3.0.0-beta.5](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.0-beta.5) (2026-12-04)
 
 ### Featured Changes
 
@@ -12,6 +12,7 @@
 
 ### Other Changes
 
+- Update CHANGELOG.md for beta release v3.0.0-beta.5 [beta-release] (@github-actions)
 - [other] Update homebridge, eslint, @types/node, plugin-ui-utils and axios [#175](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/175) (@ZeliardM)
 - [other] Bring workflow fixes over from homebridge-kasa-python [#171](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/171) (@ZeliardM)
 - Bump the npm_and_yarn group across 1 directory with 6 updates [#166](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/166) (@dependabot[bot])
