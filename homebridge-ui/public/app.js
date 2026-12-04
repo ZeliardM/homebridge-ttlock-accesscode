@@ -10,6 +10,7 @@
     discoveryPollingInterval: 12,
     offlineInterval: 7,
     waitTimeUpdate: 100,
+    reduceDeviceLogging: false,
   };
   const ACCOUNT_FIELDS = ['clientId', 'clientSecret', 'username', 'password'];
   // The range each number field is saved in
@@ -20,6 +21,8 @@
     ['offlineInterval', { minimum: 1 }],
     ['waitTimeUpdate', { minimum: 0, maximum: 60000 }],
   ]);
+  // Fields saved as true or false, from a checkbox
+  const BOOLEAN_FIELDS = new Set(['reduceDeviceLogging']);
 
   const app = document.getElementById('app');
   const hb = window.homebridge;
@@ -129,6 +132,7 @@
         discoveryPollingInterval: DEFAULTS.discoveryPollingInterval,
         offlineInterval: DEFAULTS.offlineInterval,
         waitTimeUpdate: DEFAULTS.waitTimeUpdate,
+        reduceDeviceLogging: DEFAULTS.reduceDeviceLogging,
       };
       blocks.push(platformConfig);
     }
@@ -140,6 +144,7 @@
     platformConfig.discoveryPollingInterval = platformConfig.discoveryPollingInterval ?? DEFAULTS.discoveryPollingInterval;
     platformConfig.offlineInterval = platformConfig.offlineInterval ?? DEFAULTS.offlineInterval;
     platformConfig.waitTimeUpdate = platformConfig.waitTimeUpdate ?? DEFAULTS.waitTimeUpdate;
+    platformConfig.reduceDeviceLogging = platformConfig.reduceDeviceLogging === true;
 
     state.pluginConfig = blocks;
     state.platformConfig = platformConfig;
@@ -169,6 +174,26 @@
           ${min}
           ${max}
         />
+        ${note}
+      </div>
+    `;
+  }
+
+  function checkboxHtml(field, label, options = {}) {
+    const checked = state.platformConfig?.[field] === true ? 'checked' : '';
+    const note = options.note ? `<div class="field-note">${escapeHtml(options.note)}</div>` : '';
+    return `
+      <div class="${options.wide ? 'wide' : ''}">
+        <div class="form-check">
+          <input
+            id="platform-${field}"
+            class="form-check-input"
+            data-platform-field="${field}"
+            type="checkbox"
+            ${checked}
+          />
+          <label class="form-check-label" for="platform-${field}">${escapeHtml(label)}</label>
+        </div>
         ${note}
       </div>
     `;
@@ -288,6 +313,10 @@
     note: 'How long periodic device discovery waits before it starts, so discoveries requested together run once. ' +
       'Lock polls and commands do not wait for it.',
   })}
+            ${checkboxHtml('reduceDeviceLogging', 'Reduce Device Logging', {
+    note: 'Log lock changes (Set and Updating) and Adding HomeKit device as debug messages instead of info. ' +
+      'They show again when Debug Mode in Homebridge is enabled.',
+  })}
           </div>
         </div>
       </details>
@@ -349,6 +378,7 @@
       discoveryPollingInterval: parsePlatformNumber('discoveryPollingInterval', block.discoveryPollingInterval),
       offlineInterval: parsePlatformNumber('offlineInterval', block.offlineInterval),
       waitTimeUpdate: parsePlatformNumber('waitTimeUpdate', block.waitTimeUpdate),
+      reduceDeviceLogging: block.reduceDeviceLogging === true,
       // Drops the removed IKEA DIRIGERA door settings: the Homebridge UI merges this block into the saved one,
       // so a key is only removed when it is sent as undefined
       externalDoors: undefined,
@@ -362,7 +392,11 @@
       return false;
     }
     const isNumber = NUMBER_FIELDS.has(field);
-    state.platformConfig[field] = committed && isNumber ? parsePlatformNumber(field, target.value) : target.value;
+    if (BOOLEAN_FIELDS.has(field)) {
+      state.platformConfig[field] = target.checked === true;
+    } else {
+      state.platformConfig[field] = committed && isNumber ? parsePlatformNumber(field, target.value) : target.value;
+    }
     if (ACCOUNT_FIELDS.includes(field)) {
       markAccountCredentialsChanged();
     }

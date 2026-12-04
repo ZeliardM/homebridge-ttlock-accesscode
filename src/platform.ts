@@ -1049,7 +1049,12 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
       }
     }
 
-    this.log.info(`Adding HomeKit device: [${deviceAlias}] [${deviceId}]`);
+    const addingMessage = `Adding HomeKit device: [${deviceAlias}] [${deviceId}]`;
+    if (this.config.advancedOptions.reduceDeviceLogging) {
+      this.log.debug(addingMessage);
+    } else {
+      this.log.info(addingMessage);
+    }
     const homekitDevice = await this.createHomeKitDevice(device) as HomeKitDevice | undefined;
     if (homekitDevice) {
       this.homekitDevicesById.set(deviceId, homekitDevice);

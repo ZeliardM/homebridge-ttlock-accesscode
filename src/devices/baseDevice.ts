@@ -577,7 +577,7 @@ export default abstract class HomeKitDevice {
               postSetValue,
             );
           } else {
-            this.log.info(`Set ${this.platform.lsc(service, characteristic)} on ${context.alias} to ${postSetValue}`);
+            this.logDeviceChange(`Set ${this.platform.lsc(service, characteristic)} on ${context.alias} to ${postSetValue}`);
           }
         }
         this.previousSnapshot = JSON.parse(JSON.stringify(this.ttlockDevice));
@@ -846,9 +846,18 @@ export default abstract class HomeKitDevice {
     logUpdate = true,
   ): void {
     if (logUpdate) {
-      this.log.info(`Updating ${this.platform.lsc(service, characteristic)} on ${deviceAlias} to ${value}`);
+      this.logDeviceChange(`Updating ${this.platform.lsc(service, characteristic)} on ${deviceAlias} to ${value}`);
     }
     characteristic.updateValue(value);
+  }
+
+  // Reduce Device Logging moves routine change messages to debug.
+  protected logDeviceChange(message: string): void {
+    if (this.platform.config.advancedOptions.reduceDeviceLogging) {
+      this.log.debug(message);
+    } else {
+      this.log.info(message);
+    }
   }
 
   public abstract initialize(): Promise<void>;

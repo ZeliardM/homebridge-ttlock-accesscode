@@ -86,6 +86,12 @@
         "default": 100,
         "minimum": 0,
         "maximum": 60000
+      },
+      "reduceDeviceLogging": {
+        "title": "Reduce Device Logging",
+        "type": "boolean",
+        "description": "Log lock changes (Set and Updating) and Adding HomeKit device as debug messages instead of info. They show again when Debug Mode in Homebridge is enabled.",
+        "default": false
       }
     }
   },
@@ -113,7 +119,8 @@
       "description": "Don't change these, unless you understand what you're doing.",
       "expandable": true,
       "items": [
-        "waitTimeUpdate"
+        "waitTimeUpdate",
+        "reduceDeviceLogging"
       ]
     }
   ]

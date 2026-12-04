@@ -42,6 +42,7 @@ export interface TTLockAccessCodeConfigInput {
   discoveryPollingInterval?: number;
   offlineInterval?: number;
   waitTimeUpdate?: number;
+  reduceDeviceLogging?: boolean;
 }
 
 export type TTLockAccessCodeConfig = {
@@ -58,6 +59,7 @@ export type TTLockAccessCodeConfig = {
   };
   advancedOptions: {
     waitTimeUpdate: number;
+    reduceDeviceLogging: boolean;
   };
 };
 
@@ -75,6 +77,7 @@ export const defaultConfig: TTLockAccessCodeConfig = {
   },
   advancedOptions: {
     waitTimeUpdate: 100,
+    reduceDeviceLogging: false,
   },
 };
 
@@ -91,6 +94,7 @@ function validateConfig(config: Record<string, unknown>): string[] {
   validateType(config, 'discoveryPollingInterval', 'number', errors);
   validateType(config, 'offlineInterval', 'number', errors);
   validateType(config, 'waitTimeUpdate', 'number', errors);
+  validateType(config, 'reduceDeviceLogging', 'boolean', errors);
 
   return errors;
 }
@@ -181,6 +185,7 @@ export function parseConfig(
     },
     advancedOptions: {
       waitTimeUpdate,
+      reduceDeviceLogging: parsedConfig.reduceDeviceLogging ?? defaultConfig.advancedOptions.reduceDeviceLogging,
     },
   };
 }
