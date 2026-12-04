@@ -87,7 +87,8 @@ npm install -g homebridge-ttlock-accesscode
       "pollingInterval": 300,
       "discoveryPollingInterval": 12,
       "offlineInterval": 7,
-      "waitTimeUpdate": 100
+      "waitTimeUpdate": 100,
+      "reduceDeviceLogging": false
     }
   ],
   "accessories": []
