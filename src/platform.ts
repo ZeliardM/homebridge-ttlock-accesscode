@@ -71,6 +71,8 @@ const STARTUP_RETRY_MAX_MS = 5 * 60 * 1000;
 const DISCOVERY_RETRY_DELAYS_MS = [60 * 1000, 5 * 60 * 1000, 15 * 60 * 1000, 60 * 60 * 1000];
 // Polling is scheduled again with a new interval once the interval worked out now is this much longer than the one
 // in use (polling faster than the budget allows) or this much shorter (polling slower than it needs to)
+// setTimeout fires at once for a longer delay (and warns), so a longer wait is made of several timers
+const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
 const POLLING_INTERVAL_MAX_RISE = 0.10;
 const POLLING_INTERVAL_MAX_FALL = 0.25;
 
@@ -833,7 +835,9 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
     }
 
     const minPollSec = 30;
-    const maxPollSec = 3600;
+    // The cap limits how far the multiplier slows polling, never below the interval the budget allows: with many
+    // locks or a low monthly budget that interval is over an hour, and polling at the cap would use up the budget
+    const maxPollSec = Math.max(3600, basePollingIntervalSec);
     const finalSec = Math.min(Math.max(basePollingIntervalSec * multiplier, minPollSec), maxPollSec);
     const finalMs = Math.floor(finalSec * 1000);
     return Math.max(userIntervalMs, finalMs);
@@ -873,9 +877,18 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
     }
     const slots = Math.max(1, this.getTTLockDeviceIds().length);
     const checkAt = round.startedAt + rounds * round.intervalMs + Math.floor(round.intervalMs / (2 * slots));
+    this.armPollingIntervalCheck(round, rounds, checkAt);
+  }
+
+  // A long polling interval puts the check further away than one timer can wait: wait again for the time left
+  private armPollingIntervalCheck(round: PollingRound, rounds: number, checkAt: number): void {
     this.pollingCheckTimer = setTimeout(() => {
       this.pollingCheckTimer = undefined;
       if (this.isShuttingDown || this.pollingRound !== round) {
+        return;
+      }
+      if (checkAt - performance.now() > 1000) {
+        this.armPollingIntervalCheck(round, rounds, checkAt);
         return;
       }
       if (this.homekitDevicesById.size === 0) {
@@ -891,7 +904,7 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
       } else {
         this.schedulePollingIntervalCheck(round, rounds + 1);
       }
-    }, Math.max(0, checkAt - performance.now()));
+    }, Math.min(MAX_TIMER_DELAY_MS, Math.max(0, checkAt - performance.now())));
     // Only the locks' polls keep the process running; once every lock has stopped polling, this check must not
     this.pollingCheckTimer.unref();
   }
