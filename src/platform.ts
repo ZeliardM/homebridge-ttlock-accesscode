@@ -22,6 +22,7 @@ import {
   lookup,
   lookupCharacteristicNameByUUID,
   satisfiesVersion,
+  settlesWithin,
 } from './utils.js';
 import { TTLockApi, TTLockApiError, TTLockApiErrorCategory } from './api/ttlockApi.js';
 import { ApiCallPriority, UsageTracker } from './api/usageTracker.js';
@@ -32,7 +33,10 @@ import type { PackageConfig } from './utils.js';
 export type TTLockAccessCodeAccessoryContext = {
   deviceId?: string;
   lastSeen?: Date;
+  // Set by discovery only: completed discovery runs have not found the lock
   offline?: boolean;
+  // How long (ms) completed discovery runs have kept missing it, counting only time Homebridge was running
+  missingFor?: number;
   // The HomeKit identifier of each access code, by TTLock passcode id. HomeKit keeps them, so they never change.
   passcodeIdentifiers?: Record<string, number>;
   // The identifier the next new access code gets; identifiers are never used again
@@ -44,6 +48,11 @@ export type PollingRound = { intervalMs: number; startedAt: number };
 
 let packageConfig: PackageConfig;
 
+function formatDays(ms: number): string {
+  const days = ms / (24 * 60 * 60 * 1000);
+  return `${days.toFixed(days < 10 ? 1 : 0)} days`;
+}
+
 const TTLOCK_CREDENTIALS = {
   clientId: 'client ID',
   clientSecret: 'client secret',
@@ -52,6 +61,8 @@ const TTLOCK_CREDENTIALS = {
 } as const;
 // Startup retry after TTLock rejected the login or the API budget ran out: trying again sooner cannot succeed,
 // and every login TTLock rejects costs an API call and counts as a failed login on the account
+// Homebridge exits 5 s after the shutdown signal without waiting for the shutdown listener
+const SHUTDOWN_WAIT_MS = 2000;
 const STARTUP_RETRY_SLOW_MS = 60 * 60 * 1000;
 const STARTUP_RETRY_MAX_MS = 5 * 60 * 1000;
 // Waits before discovery runs again while no discovery has completed since startup, or while locks known from the
@@ -93,6 +104,8 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
   // Retries made only to look for locks that a completed discovery did not find
   private missingLockRetries = 0;
   private configInvalid = false;
+  // When the last completed discovery run was reconciled (performance.now()), to count how long locks are missing
+  private lastReconciledAt?: number;
   private platformInitialization: Promise<void>;
   // The wait between TTLock API startup attempts; shutdown wakes it
   private startupRetry: { timer: NodeJS.Timeout; wake: () => void } | undefined;
@@ -158,7 +171,12 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
       // Before startup, which can wait a long time for TTLock: if the initial discovery finds one of these locks
       // again, it registers a new accessory with the same UUID, which Homebridge refuses while the old one is there
       if (this.offlineAccessories.size > 0) {
-        this.log.debug('Unregistering offline accessories');
+        for (const accessory of this.offlineAccessories.values()) {
+          this.log.warn(
+            `Removing [${accessory.displayName}] from HomeKit: discovery has not found it for ` +
+            `${formatDays(accessory.context.missingFor ?? 0)} while Homebridge was running.`,
+          );
+        }
         this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, Array.from(this.offlineAccessories.values()));
         this.offlineAccessories.clear();
       }
@@ -186,14 +204,12 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
         deviceEventEmitter.off('deviceDiscovered', this.deviceDiscoveredHandler);
       }
       this.log.debug('Stopping all polling tasks');
-      for (const device of this.homekitDevicesById.values()) {
-        await device.stopPolling(true);
-      }
+      const pollsStopped = Promise.all(Array.from(this.homekitDevicesById.values(), device => device.stopPolling(true)));
       this.log.debug('Waiting for tasks to complete');
-      try {
-        await this.taskQueue.waitForEmptyQueue();
-      } catch (error) {
-        this.log.error('Error while waiting for task queue to empty during shutdown:', error);
+      // A request already sent can wait up to its timeout for TTLock. Stop the API, which releases the API calls kept
+      // for requests, before Homebridge exits rather than after
+      if (!await settlesWithin(Promise.all([pollsStopped, this.taskQueue.waitForEmptyQueue()]), SHUTDOWN_WAIT_MS)) {
+        this.log.debug(`Tasks were still running ${SHUTDOWN_WAIT_MS / 1000} s after shutdown started`);
       }
       await this.stopTTLockApi();
     });
@@ -592,8 +608,17 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
     }
   }
 
+  // After a completed discovery run. A lock it did not find is flagged offline in the accessory cache, and it is
+  // removed once completed runs have missed it for the offline interval. Only time Homebridge was running counts, so
+  // downtime or a clock that jumps forward removes nothing.
   private handleOfflineDevices(discoveredDeviceIds: Set<string>): void {
     const now = new Date();
+    const reconciledAt = performance.now();
+    // Since the previous completed run, at most two discovery intervals: a failed run in between still counts
+    const elapsed = this.lastReconciledAt === undefined
+      ? 0
+      : Math.min(reconciledAt - this.lastReconciledAt, 2 * this.config.discoveryOptions.discoveryPollingInterval);
+    this.lastReconciledAt = reconciledAt;
     this.configuredAccessories.forEach((accessory, uuid) => {
       const deviceId = accessory.context.deviceId;
       if (!deviceId) {
@@ -604,7 +629,7 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
         this.log.debug(`Accessory [${accessory.displayName}] was discovered and is online.`);
         this.updateAccessoryStatus(accessory, now, false);
       } else {
-        this.handleOfflineAccessory(accessory, uuid, now);
+        this.handleOfflineAccessory(accessory, uuid, elapsed, now);
       }
     });
   }
@@ -612,18 +637,25 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
   private handleOfflineAccessory(
     accessory: PlatformAccessory<TTLockAccessCodeAccessoryContext>,
     uuid: string,
+    elapsed: number,
     now: Date,
   ): void {
-    const timeSinceLastSeen = now.getTime() - new Date(accessory.context.lastSeen || 0).getTime();
+    const missingFor = accessory.context.offline ? (accessory.context.missingFor ?? 0) + elapsed : 0;
+    accessory.context.missingFor = missingFor;
     const offlineInterval = this.config.discoveryOptions.offlineInterval;
-    if (timeSinceLastSeen > offlineInterval) {
-      this.log.info(`Accessory [${accessory.displayName}] is offline and outside the offline interval. Removing.`);
+    if (missingFor >= offlineInterval) {
+      this.log.warn(
+        `Removing [${accessory.displayName}] from HomeKit: discovery has not found it for ` +
+        `${formatDays(missingFor)} while Homebridge was running.`,
+      );
       this.removeTrackedDevice(accessory.context.deviceId, accessory.UUID);
       this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
       this.configuredAccessories.delete(uuid);
     } else if (!accessory.context.offline) {
-      this.log.debug(`Accessory [${accessory.displayName}] is offline but within the offline interval.`);
+      this.log.debug(`Accessory [${accessory.displayName}] was not discovered; flagging it offline.`);
       this.updateAccessoryStatus(accessory, accessory.context.lastSeen || now, true);
+    } else {
+      this.log.debug(`Accessory [${accessory.displayName}] has not been discovered for ${formatDays(missingFor)}.`);
     }
   }
 
@@ -681,6 +713,9 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
 
     accessory.context.lastSeen = lastSeen;
     accessory.context.offline = offline;
+    if (!offline) {
+      delete accessory.context.missingFor;
+    }
 
     if (offlineStatusChanged) {
       this.api.updatePlatformAccessories([accessory]);
@@ -974,28 +1009,15 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
     // initialization failed
     this.refuseWritesUntilFound(accessory);
 
-    if (accessory.context.lastSeen) {
-      const now = new Date();
-      const timeSinceLastSeen = now.getTime() - new Date(accessory.context.lastSeen).getTime();
-      const offlineInterval = this.config.discoveryOptions.offlineInterval;
-
-      this.log.debug(`Platform Accessory [${accessory.displayName}] last seen ${timeSinceLastSeen}ms ago, ` +
-        `offline interval is ${offlineInterval}ms, offline status: ${accessory.context.offline}`);
-
-      if (timeSinceLastSeen > offlineInterval && accessory.context.offline === true) {
-        this.log.info(
-          `Platform Accessory [${accessory.displayName}] is offline and outside the offline interval, ` +
-          'moving to offlineAccessories',
-        );
-        this.configuredAccessories.delete(accessory.UUID);
-        this.offlineAccessories.set(accessory.UUID, accessory);
-        return;
-      } else if (timeSinceLastSeen < offlineInterval && accessory.context.offline === true) {
-        this.log.debug(`Platform Accessory [${accessory.displayName}] is offline and within offline interval.`);
-      } else if (accessory.context.offline === false) {
-        this.log.debug(`Platform Accessory [${accessory.displayName}] is online, updating lastSeen time.`);
-        this.updateAccessoryStatus(accessory, now, false);
-      }
+    // Only completed discovery runs that missed the lock count, and only while Homebridge was running: a long
+    // downtime removes nothing. This catches an offline interval lowered since then. With an invalid config the
+    // offline interval is not known, so nothing is removed.
+    const missingFor = accessory.context.missingFor ?? 0;
+    if (!this.configInvalid && accessory.context.offline === true && missingFor >= this.config.discoveryOptions.offlineInterval) {
+      this.log.debug(`Platform Accessory [${accessory.displayName}] has been missing too long, moving to offlineAccessories`);
+      this.configuredAccessories.delete(accessory.UUID);
+      this.offlineAccessories.set(accessory.UUID, accessory);
+      return;
     }
 
     if (!this.configuredAccessories.has(accessory.UUID)) {
