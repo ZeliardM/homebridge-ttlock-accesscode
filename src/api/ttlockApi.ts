@@ -34,6 +34,11 @@ const POLL_CALLS_WINDOW = 8;
 
 // How a request that got no answer failed: 'notSent' never reached TTLock, 'noAnswer' may have reached it
 // (timeouts, resets and anything not recognised), 'tls' failed on the certificate and never succeeds on a retry
+
+// Page 1 of a TTLock list is asked for with this page size; further pages are read only if TTLock reports them.
+// MAX_LIST_PAGES stops a broken page count from reading on and on.
+const LIST_PAGE_SIZE = 1000;
+const MAX_LIST_PAGES = 50;
 export type NetworkFailure = 'notSent' | 'noAnswer' | 'tls';
 
 // Error codes of an error and of everything it wraps. axios keeps the socket error as its cause, and a failed
@@ -394,6 +399,10 @@ export class TTLockApi {
         // Every attempt is a real API call, so every attempt counts against the budget. The resend after a new
         // login is not a first attempt, even though it does not use up an attempt.
         await this.reserveApiCall(endpoint, attempt === 0 && !authRecoveryAttempted, priority);
+        // Reserving can wait for the usage file. Check again, so nothing is sent after its time ran out or after
+        // shutdown began; the call reserved then counts without being sent.
+        this.ensureNotStopped(endpoint, options, lastError);
+        this.ensureTimeLeft(endpoint, options, lastError);
         attemptedToken = this.accessToken;
         try {
           return await this.sendRequest<T>(endpoint, method, data, timeout);
@@ -889,6 +898,27 @@ export class TTLockApi {
     });
   }
 
+  // TTLock lists come in pages. Page 1 is asked for with a large page size, so the next pages are read only when TTLock
+  // reports more than one (it may cap the page size). Each page is an API call.
+  private async readRemainingPages<Item>(
+    endpoint: string,
+    data: Record<string, unknown>,
+    first: { list: Item[]; pages?: unknown },
+    options: RequestOptions = {},
+  ): Promise<Item[]> {
+    const items = [...first.list];
+    const pages = typeof first.pages === 'number' && Number.isFinite(first.pages) ? Math.min(first.pages, MAX_LIST_PAGES) : 1;
+    for (let pageNo = 2; pageNo <= pages; pageNo++) {
+      this.log.debug(`Reading page ${pageNo} of ${pages} of ${endpoint}`);
+      const page = await this.makeAuthenticatedRequest<{ list?: Item[] }>(endpoint, 'GET', { ...data, pageNo }, options);
+      if (!Array.isArray(page.list) || page.list.length === 0) {
+        break;
+      }
+      items.push(...page.list);
+    }
+    return items;
+  }
+
   private isObject(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null;
   }
@@ -900,7 +930,7 @@ export class TTLockApi {
       pageSize: number;
       pages: number;
       total: number;
-    }>('lock/list', 'GET', { pageNo: 1, pageSize: 1000 });
+    }>('lock/list', 'GET', { pageNo: 1, pageSize: LIST_PAGE_SIZE });
 
     if (!response.list || !Array.isArray(response.list)) {
       this.log.error('Invalid response format: expected list of locks');
@@ -912,8 +942,9 @@ export class TTLockApi {
       );
     }
 
+    const lockEntries = await this.readRemainingPages('lock/list', { pageSize: LIST_PAGE_SIZE }, response);
     const locks: TTLockSetupLock[] = [];
-    for (const lock of response.list) {
+    for (const lock of lockEntries) {
       const featureInfo = await this.getFeatureInfo(lock.featureValue ?? '');
       const id = lock.lockId.toString();
       locks.push({
@@ -939,7 +970,7 @@ export class TTLockApi {
       pageSize: number;
       pages: number;
       total: number;
-    }>('lock/list', 'GET', { pageNo: 1, pageSize: 1000 }, { priority });
+    }>('lock/list', 'GET', { pageNo: 1, pageSize: LIST_PAGE_SIZE }, { priority });
 
     if (!response.list || !Array.isArray(response.list)) {
       this.log.error('Invalid response format: expected list of locks');
@@ -951,8 +982,9 @@ export class TTLockApi {
       );
     }
 
+    const lockEntries = await this.readRemainingPages('lock/list', { pageSize: LIST_PAGE_SIZE }, response, { priority });
     const lockList: TTLockDevice[] = [];
-    for (const lock of response.list) {
+    for (const lock of lockEntries) {
       const featureInfo = await this.getFeatureInfo(lock.featureValue);
       try {
         const ttlockDevice: TTLockDevice = {} as TTLockDevice;
@@ -1237,7 +1269,7 @@ export class TTLockApi {
       pageSize: number;
       pages: number;
       total: number;
-    }>('lock/listKeyboardPwd', 'GET', { lockId, pageNo: 1, pageSize: 1000, orderBy: 0 }, options);
+    }>('lock/listKeyboardPwd', 'GET', { lockId, pageNo: 1, pageSize: LIST_PAGE_SIZE, orderBy: 0 }, options);
 
     if (!response.list || !Array.isArray(response.list)) {
       this.log.error('Invalid response format: expected list of passcodes');
@@ -1252,7 +1284,10 @@ export class TTLockApi {
     // An entry without an id or a code cannot be sent to HomeKit; it is left out, and the rest of the list is still
     // used
     const passcodes: Passcode[] = [];
-    for (const [position, item] of response.list.entries()) {
+    const passcodeEntries = await this.readRemainingPages(
+      'lock/listKeyboardPwd', { lockId, pageSize: LIST_PAGE_SIZE, orderBy: 0 }, response, options,
+    );
+    for (const [position, item] of passcodeEntries.entries()) {
       const passcodeId = item?.keyboardPwdId;
       const passcode = item?.keyboardPwd;
       if (!item || (typeof passcodeId !== 'number' && typeof passcodeId !== 'string') || passcodeId === '' ||
@@ -1269,14 +1304,14 @@ export class TTLockApi {
         list_position: position,
       });
     }
-    const leftOut = response.list.length - passcodes.length;
+    const leftOut = passcodeEntries.length - passcodes.length;
     this.log.debug(
       `Found ${passcodes.length} passcodes for lock: ${lockId}` +
       (leftOut > 0 ? ` (left out ${leftOut} without a passcode id or code)` : ''),
     );
     // The whole list's length as well, even when every entry is left out: the first HomeKit identifiers start new
     // codes after it, so a new code never gets the identifier of an entry left out
-    return { passcodes, listLength: response.list.length };
+    return { passcodes, listLength: passcodeEntries.length };
   }
 
   private toOptionalNumber(value: unknown): number | undefined {
