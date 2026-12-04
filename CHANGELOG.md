@@ -3,6 +3,7 @@
 
 ### Other Changes
 
+- [other] Bring workflow fixes over from homebridge-kasa-python [#171](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/171) (@ZeliardM)
 - Bump the npm_and_yarn group across 1 directory with 6 updates [#166](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/166) (@dependabot[bot])
 - npm-dev(deps-dev): bump @types/node from 26.6.6 to 26.6.7 [#165](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/165) (@dependabot[bot])
 - npm-dev(deps-dev): bump typescript-eslint from 8.73.0 to 8.74.0 [#164](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/164) (@dependabot[bot])
