@@ -1,6 +1,10 @@
 # Changelog
 ## [v3.0.0-beta.5](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.0-beta.5)
 
+### Featured Changes
+
+- [feature] Add a Reduce Device Logging option [#173](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/173) (@ZeliardM)
+
 ### Bug Fixes
 
 - [fix] Remove a missing lock only after the offline interval of running time [#172](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/172) (@ZeliardM)
