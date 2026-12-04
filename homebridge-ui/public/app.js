@@ -449,8 +449,12 @@
     openModal('Testing TTLock Credentials', loadingHtml('Authenticating with TTLock...'), '');
     try {
       await flushUpdate();
+      // Only the credentials this test sent count as verified, not ones edited while it ran
+      const fingerprint = accountFingerprint();
       const locks = await hb.request('/ttlock-locks', accountPayload());
-      state.credentialTestFingerprint = accountFingerprint();
+      if (fingerprint === accountFingerprint()) {
+        state.credentialTestFingerprint = fingerprint;
+      }
       notify('success', `TTLock credentials were accepted. ${locks.length} lock(s) found.`, 'Credentials Verified');
       closeModal();
       render();
