@@ -44,8 +44,11 @@ jobs:
         run: |
           set -euo pipefail
           LABELS="$(gh api repos/"$GITHUB_REPOSITORY"/issues/"$PULL_REQUEST_NUMBER"/labels --jq '.[].name' || true)"
+          # Merge only what the label job marked auto-merge: minor and patch updates, and lockfile-only
+          # changes when Dependabot's metadata could not be read. A major update, any other update without
+          # metadata, or a failed label lookup waits for review.
           block=true
-          if ! printf '%s\n' "$LABELS" | grep -qi '^dependency-major$'; then
+          if printf '%s\n' "$LABELS" | grep -qi '^auto-merge$' && ! printf '%s\n' "$LABELS" | grep -qi '^dependency-major$'; then
             block=false
           fi
           # Merge only Dependabot's own pull requests from a branch in this repository, whatever the caller checks
@@ -200,7 +203,7 @@ jobs:
             echo "merged=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          echo "::error::Not merged after ${max_attempts} attempts. Merge it by hand, or comment '@dependabot rebase' to try again."
+          echo "::error::Not merged after ${max_attempts} attempts. Merge it by hand, or start a new run with a push: comment '@dependabot rebase', or push an empty commit to the branch if Dependabot cannot rebase it because this workflow refreshed it."
           exit 1
 
       - name: Set Merge Result Output
