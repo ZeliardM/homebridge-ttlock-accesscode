@@ -22,6 +22,7 @@ import {
   lookup,
   lookupCharacteristicNameByUUID,
   satisfiesVersion,
+  settlesWithin,
 } from './utils.js';
 import { TTLockApi, TTLockApiError, TTLockApiErrorCategory } from './api/ttlockApi.js';
 import { ApiCallPriority, UsageTracker } from './api/usageTracker.js';
@@ -60,6 +61,8 @@ const TTLOCK_CREDENTIALS = {
 } as const;
 // Startup retry after TTLock rejected the login or the API budget ran out: trying again sooner cannot succeed,
 // and every login TTLock rejects costs an API call and counts as a failed login on the account
+// Homebridge exits 5 s after the shutdown signal without waiting for the shutdown listener
+const SHUTDOWN_WAIT_MS = 2000;
 const STARTUP_RETRY_SLOW_MS = 60 * 60 * 1000;
 const STARTUP_RETRY_MAX_MS = 5 * 60 * 1000;
 // Waits before discovery runs again while no discovery has completed since startup, or while locks known from the
@@ -201,14 +204,12 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
         deviceEventEmitter.off('deviceDiscovered', this.deviceDiscoveredHandler);
       }
       this.log.debug('Stopping all polling tasks');
-      for (const device of this.homekitDevicesById.values()) {
-        await device.stopPolling(true);
-      }
+      const pollsStopped = Promise.all(Array.from(this.homekitDevicesById.values(), device => device.stopPolling(true)));
       this.log.debug('Waiting for tasks to complete');
-      try {
-        await this.taskQueue.waitForEmptyQueue();
-      } catch (error) {
-        this.log.error('Error while waiting for task queue to empty during shutdown:', error);
+      // A request already sent can wait up to its timeout for TTLock. Stop the API, which releases the API calls kept
+      // for requests, before Homebridge exits rather than after
+      if (!await settlesWithin(Promise.all([pollsStopped, this.taskQueue.waitForEmptyQueue()]), SHUTDOWN_WAIT_MS)) {
+        this.log.debug(`Tasks were still running ${SHUTDOWN_WAIT_MS / 1000} s after shutdown started`);
       }
       await this.stopTTLockApi();
     });
