@@ -1,4 +1,11 @@
 # Changelog
+## [v3.0.1-beta.0](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.1-beta.0)
+
+### Other Changes
+
+- [other] Update minimatch in the lint tooling [#177](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/177) (@ZeliardM)
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-ttlock-accesscode/compare/v3.0.0...v3.0.1-beta.0
 
 ## [v3.0.0](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.0) (2026-12-04)
 
