@@ -1,6 +1,6 @@
 # Changelog
 
-## [v3.0.2](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.2)
+## [v3.0.2](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.2) (2026-12-05)
 
 ### Bug Fixes
 
@@ -8,6 +8,7 @@
 
 ### Other Changes
 
+- Update CHANGELOG.md for release v3.0.2 [release] (@github-actions)
 - [other] Keep items open with a no-stale label instead of fixed labels [#179](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/179) (@ZeliardM)
 - Convert beta releases (v3.0.2-beta.0) to regular release v3.0.2 [beta-to-release] (@github-actions)
 
