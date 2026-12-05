@@ -1,6 +1,10 @@
 # Changelog
 ## [v3.0.2-beta.0](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.2-beta.0)
 
+### Bug Fixes
+
+- [fix] Log the end of shutdown, and one line for a lock found for its cached accessory [#180](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/180) (@ZeliardM)
+
 ### Other Changes
 
 - [other] Keep items open with a no-stale label instead of fixed labels [#179](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/179) (@ZeliardM)
