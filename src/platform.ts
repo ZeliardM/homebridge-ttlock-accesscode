@@ -210,10 +210,14 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
       this.log.debug('Waiting for tasks to complete');
       // A request already sent can wait up to its timeout for TTLock. Stop the API, which releases the API calls kept
       // for requests, before Homebridge exits rather than after
-      if (!await settlesWithin(Promise.all([pollsStopped, this.taskQueue.waitForEmptyQueue()]), SHUTDOWN_WAIT_MS)) {
+      const tasksDone = await settlesWithin(Promise.all([pollsStopped, this.taskQueue.waitForEmptyQueue()]), SHUTDOWN_WAIT_MS);
+      if (!tasksDone) {
         this.log.debug(`Tasks were still running ${SHUTDOWN_WAIT_MS / 1000} s after shutdown started`);
       }
       await this.stopTTLockApi();
+      if (tasksDone) {
+        this.log.debug('TTLockAccessCode Platform shutdown complete');
+      }
     });
   }
 
@@ -587,6 +591,7 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
       } else if (accessory) {
         await this.updateExistingDevice(accessory, device, now);
       } else {
+        this.log.debug(`New device [${device.sys_info.device_id}] found, adding to HomeKit.`);
         await this.addNewDevice(device);
       }
     } catch (error) {
@@ -675,10 +680,10 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
     device: TTLockDevice,
     now: Date,
   ): Promise<void> {
-    this.log.debug(`Device [${device.sys_info.device_id}] is already configured, updating status.`);
     this.updateAccessoryStatus(accessory, now, false);
     const existingDevice = this.homekitDevicesById.get(device.sys_info.device_id);
     if (existingDevice) {
+      this.log.debug(`Device [${device.sys_info.device_id}] is already set up, updating it from discovery.`);
       // Discovery only refreshes identity, so it applies even while a poll or lock command is in flight
       existingDevice.updateFromDiscovery(device, this.discoveryStartedAt);
       if (existingDevice.ttlockDevice.offline && device.sys_info.state !== undefined) {
@@ -693,12 +698,14 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
         this.log.debug(`Updated existing HomeKit device [${device.sys_info.device_id}] from discovery.`);
       }
     } else {
+      // The accessory was restored from Homebridge's cache; discovery has found its lock for the first time since
+      // Homebridge started
+      this.log.debug(`Device [${device.sys_info.device_id}] found for its cached accessory, setting it up.`);
       await this.addNewDevice(device);
     }
   }
 
   private async addNewDevice(device: TTLockDevice): Promise<void> {
-    this.log.debug(`New device [${device.sys_info.device_id}] found, adding to HomeKit.`);
     if (device.sys_info.state === undefined) {
       // Discovery could not read the state; show it as unknown until the first poll reads it
       device.sys_info.state = this.Characteristic.LockCurrentState.UNKNOWN;
