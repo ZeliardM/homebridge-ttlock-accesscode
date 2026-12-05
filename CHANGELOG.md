@@ -1,4 +1,11 @@
 # Changelog
+## [v3.0.2-beta.0](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.2-beta.0)
+
+### Other Changes
+
+- [other] Keep items open with a no-stale label instead of fixed labels [#179](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/179) (@ZeliardM)
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-ttlock-accesscode/compare/v3.0.1...v3.0.2-beta.0
 
 ## [v3.0.1](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.1) (2026-12-05)
 
