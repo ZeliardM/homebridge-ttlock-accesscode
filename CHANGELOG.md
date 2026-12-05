@@ -1,9 +1,10 @@
 # Changelog
 
-## [v3.0.1](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.1)
+## [v3.0.1](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v3.0.1) (2026-12-05)
 
 ### Other Changes
 
+- Update CHANGELOG.md for release v3.0.1 [release] (@github-actions)
 - [other] Update minimatch in the lint tooling [#177](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/177) (@ZeliardM)
 - Convert beta releases (v3.0.1-beta.0) to regular release v3.0.1 [beta-to-release] (@github-actions)
 
