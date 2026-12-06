@@ -1,9 +1,13 @@
 # Changelog
-## [v4.0.0-beta.0](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v4.0.0-beta.0)
+## [v4.0.0-beta.0](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v4.0.0-beta.0) (2026-12-06)
 
 ### Breaking Changes
 
 - [breaking-change] Hand the AccessCode service to HAP-NodeJS's AccessCodeManagement, which needs Homebridge 2.6.0-beta.9 [#182](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/182) (@ZeliardM)
+
+### Other Changes
+
+- Update CHANGELOG.md for beta release v4.0.0-beta.0 [beta-release] (@github-actions)
 
 **Full Changelog**: https://github.com/ZeliardM/homebridge-ttlock-accesscode/compare/v3.0.2...v4.0.0-beta.0
 
