@@ -26,8 +26,10 @@ There are no unit tests. CI runs these same checks on Node 22, 24 and 26.
 - Don't edit `CHANGELOG.md` or bump `version` by hand: the workflows do both.
 - Keep the TTLock API usage protection (polling adapts to the monthly call limit).
 - The TTLock login and OAuth client ID and secret live in the Homebridge config.
-- Lock and unlock are answered to HomeKit at once and sent in the background within a time limit counted from the HomeKit request. Access-code adds and deletes are answered when done and are not sent once HomeKit's 9 s have passed; one already sent is left to finish (never aborted), even past the 9 s.
-- Never resend `keyboardPwd/add` or `keyboardPwd/delete` after a failure TTLock may have acted on; read the list again instead.
+- Lock and unlock are answered to HomeKit at once and sent in the background within a time limit counted from the HomeKit request.
+- The AccessCode service belongs to HAP-NodeJS's `AccessCodeManagement`; the lock's delegate makes each add, change and delete through TTLock before HAP-NodeJS answers. Nothing is sent once the delegate's signal aborts (HomeKit's 9 s, removal or shutdown), and every wait (device lock, gateway queue, retry) ends there; one already sent is left to finish (never aborted), and HAP-NodeJS records a late success.
+- Hand HAP-NodeJS the codes with `setAccessCodes` whenever they may have changed outside the Home app: a list from discovery or a re-read, and at each write's turn (period codes start and end); not for a change HAP-NodeJS records itself.
+- Never resend `keyboardPwd/add`, `keyboardPwd/change` or `keyboardPwd/delete` after a failure TTLock may have acted on; read the list again instead.
 - Requests through a gateway go one at a time through the gateway queue; a poll skips instead of waiting for it.
 - Polls, and discovery once one has completed, must not use the API calls kept in reserve for HomeKit requests.
 - Never stop polling a lock because its polls fail; it shows No Response until a poll succeeds.

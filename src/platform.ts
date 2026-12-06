@@ -206,7 +206,7 @@ export default class TTLockAccessCodePlatform implements DynamicPlatformPlugin {
         deviceEventEmitter.off('deviceDiscovered', this.deviceDiscoveredHandler);
       }
       this.log.debug('Stopping all polling tasks');
-      const pollsStopped = Promise.all(Array.from(this.homekitDevicesById.values(), device => device.stopPolling(true)));
+      const pollsStopped = Promise.all(Array.from(this.homekitDevicesById.values(), device => device.shutdown()));
       this.log.debug('Waiting for tasks to complete');
       // A request already sent can wait up to its timeout for TTLock. Stop the API, which releases the API calls kept
       // for requests, before Homebridge exits rather than after
