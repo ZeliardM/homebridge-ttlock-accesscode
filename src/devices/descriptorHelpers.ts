@@ -67,35 +67,3 @@ export function buildBatteryDescriptors(C: typeof Characteristic): Characteristi
     },
   ];
 }
-
-export function buildAccessCodeDescriptors(
-  C: typeof Characteristic,
-  getAccessCodeSupportedConfiguration: () => string,
-  setAccessCodeControlPoint: (value: CharacteristicValue, context: DescriptorContext) => Promise<string>,
-  getConfigurationState: () => number,
-): CharacteristicDescriptor[] {
-  return [
-    {
-      type: C.AccessCodeSupportedConfiguration,
-      name: 'AccessCodeSupportedConfiguration',
-      writable: false,
-      getInitial: () => getAccessCodeSupportedConfiguration() ?? 'AQEBAgEGAwEJBAEK',
-      getCurrent: () => getAccessCodeSupportedConfiguration() ?? 'AQEBAgEGAwEJBAEK',
-    },
-    {
-      type: C.AccessCodeControlPoint,
-      name: 'AccessCodeControlPoint',
-      writable: true,
-      getInitial: () => '',
-      getCurrent: () => '',
-      applySet: async (value, context) => await setAccessCodeControlPoint(value, context),
-    },
-    {
-      type: C.ConfigurationState,
-      name: 'ConfigurationState',
-      writable: false,
-      getInitial: () => getConfigurationState() ?? 1,
-      getCurrent: () => getConfigurationState() ?? 1,
-    },
-  ];
-}

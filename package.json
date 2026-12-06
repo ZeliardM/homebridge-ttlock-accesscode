@@ -13,7 +13,7 @@
     "url": "https://github.com/ZeliardM/homebridge-ttlock-accesscode/issues"
   },
   "engines": {
-    "homebridge": "^1.11.2 || ^2.0.0",
+    "homebridge": "^2.6.0-beta.9",
     "node": "^22.13.0 || ^24.0.0 || ^26.0.0"
   },
   "publishConfig": {
@@ -53,7 +53,7 @@
     "@stylistic/eslint-plugin": "^6.0.1",
     "@types/node": "^26.6.11",
     "eslint": "^10.16.0",
-    "homebridge": "^2.5.1",
+    "homebridge": "^2.6.0-beta.9",
     "nodemon": "^3.1.14",
     "rimraf": "^6.1.4",
     "typescript": "^6.0.3",
@@ -72,8 +72,7 @@
   ],
   "dependencies": {
     "@homebridge/plugin-ui-utils": "^2.3.1",
-    "axios": "^1.22.0",
-    "ber-tlv": "^0.9.2"
+    "axios": "^1.22.0"
   },
   "overrides": {
     "minimatch": "11.0.10"

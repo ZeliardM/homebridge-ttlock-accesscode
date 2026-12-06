@@ -18,11 +18,28 @@ export class SimpleMutex {
     return this._locked;
   }
 
-  async acquire(): Promise<() => void> {
+  // signal: once it aborts, a wait for the mutex ends with the signal's reason, and the mutex is not taken
+  async acquire(signal?: AbortSignal): Promise<() => void> {
+    signal?.throwIfAborted();
     if (this._locked) {
       // Release hands the mutex straight to the next waiter, so waiters get it in order and nobody can take it
       // in between
-      await new Promise<void>(resolve => this._waiting.push(resolve));
+      await new Promise<void>((resolve, reject) => {
+        const onAbort = () => {
+          // Still waiting: leave the line. A waiter already handed the mutex is no longer in it.
+          const index = this._waiting.indexOf(waiter);
+          if (index !== -1) {
+            this._waiting.splice(index, 1);
+            reject(signal!.reason);
+          }
+        };
+        const waiter = () => {
+          signal?.removeEventListener('abort', onAbort);
+          resolve();
+        };
+        this._waiting.push(waiter);
+        signal?.addEventListener('abort', onAbort, { once: true });
+      });
     } else {
       this._locked = true;
     }
