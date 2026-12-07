@@ -1,4 +1,12 @@
 # Changelog
+## [v4.0.0-beta.2](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v4.0.0-beta.2)
+
+### Other Changes
+
+- [other] Update typescript-eslint to 8.75.0 [#184](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/184) (@ZeliardM)
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-ttlock-accesscode/compare/v4.0.0-beta.1...v4.0.0-beta.2
+
 ## [v4.0.0-beta.1](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v4.0.0-beta.1) (2026-12-07)
 
 ### Bug Fixes
