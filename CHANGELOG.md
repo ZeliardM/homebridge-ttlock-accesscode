@@ -1,4 +1,12 @@
 # Changelog
+## [v4.0.0-beta.1](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v4.0.0-beta.1)
+
+### Bug Fixes
+
+- [fix] Load without Homebridge in the plugin's tree, and build against Homebridge 2.6.0-beta.11 [#183](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/183) (@ZeliardM)
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-ttlock-accesscode/compare/v4.0.0-beta.0...v4.0.0-beta.1
+
 ## [v4.0.0-beta.0](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v4.0.0-beta.0) (2026-12-06)
 
 ### Breaking Changes
