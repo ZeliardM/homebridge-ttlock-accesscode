@@ -1,4 +1,3 @@
-import { Categories } from 'homebridge';
 import type { API, Service, WithUUID } from 'homebridge';
 
 import HomeKitDevice from './baseDevice.js';
@@ -35,7 +34,8 @@ export default class HomeKitDeviceLock extends HomeKitDevice {
     platform: TTLockAccessCodePlatform,
     public ttlockDevice: Lock,
   ) {
-    super(platform, ttlockDevice, Categories.DOOR_LOCK, 'DOOR_LOCK');
+    // From api.hap: HAP's categories are values at runtime, and a plugin must not load Homebridge itself
+    super(platform, ttlockDevice, platform.api.hap.Categories.DOOR_LOCK, 'DOOR_LOCK');
     this.setupServices();
     if (ttlockDevice.feature_info.passcode) {
       // Now, from the list discovery just read, rather than when HomeKit first asks: a later discovery may read the
