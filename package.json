@@ -53,7 +53,7 @@
     "@stylistic/eslint-plugin": "^6.1.0",
     "@types/node": "^26.6.11",
     "eslint": "^10.16.0",
-    "homebridge": "^2.6.0-beta.11",
+    "homebridge": "^2.6.0-beta.12",
     "nodemon": "^3.1.14",
     "rimraf": "^6.1.4",
     "typescript": "^6.0.3",
