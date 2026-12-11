@@ -1,4 +1,12 @@
 # Changelog
+## [v4.0.0-beta.3](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v4.0.0-beta.3)
+
+### Other Changes
+
+- npm-dev(deps-dev): bump homebridge from 2.6.0-beta.11 to 2.6.0-beta.12 [#185](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/185) (@dependabot[bot])
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-ttlock-accesscode/compare/v4.0.0-beta.2...v4.0.0-beta.3
+
 ## [v4.0.0-beta.2](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v4.0.0-beta.2) (2026-12-07)
 
 ### Other Changes
