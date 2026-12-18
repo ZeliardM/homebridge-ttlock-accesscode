@@ -3,6 +3,7 @@
 
 ### Other Changes
 
+- npm-dev(deps-dev): bump eslint from 10.16.0 to 10.17.0 [#190](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/190) (@dependabot[bot])
 - npm-dev(deps-dev): bump homebridge from 2.6.0-beta.11 to 2.6.0-beta.12 [#185](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/185) (@dependabot[bot])
 
 **Full Changelog**: https://github.com/ZeliardM/homebridge-ttlock-accesscode/compare/v4.0.0-beta.2...v4.0.0-beta.3
