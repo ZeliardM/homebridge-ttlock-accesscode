@@ -1,8 +1,9 @@
 # Changelog
-## [v4.0.0-beta.3](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v4.0.0-beta.3)
+## [v4.0.0-beta.3](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v4.0.0-beta.3) (2026-12-21)
 
 ### Other Changes
 
+- Update CHANGELOG.md for beta release v4.0.0-beta.3 [beta-release] (@github-actions)
 - [other] Require Homebridge 2.6.0, the stable release with HAP-NodeJS 2.4.0, and update the dev dependencies [#191](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/191) (@ZeliardM)
 - npm-dev(deps-dev): bump eslint from 10.16.0 to 10.17.0 [#190](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/190) (@dependabot[bot])
 - npm-dev(deps-dev): bump rimraf from 6.1.4 to 6.1.5 [#189](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/189) (@dependabot[bot])
