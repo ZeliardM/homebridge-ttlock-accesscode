@@ -24,8 +24,8 @@ This is a [Homebridge](https://github.com/homebridge/homebridge) plug-in based f
 This plug-in lets you control TTLock locks in the Apple Home app with lock/unlock status, control, and access code management if supported.
 
 ## Requirements
-- Homebridge Supported Versions: 2.6.0-beta.9 or later.
-- Node.js Supported Versions: 22.13 or later on the 22.x line, 24.x, and 26.x.
+- Homebridge Supported Versions: 2.6.0 or later on the 2.x line.
+- Node.js Supported Versions: 22.20 or later on the 22.x line, 24.x, and 26.x.
 - TTLock Smart Lock.
 - TTLock Gateway for non-Wi-Fi locks.
 - Remote Unlock enabled in the TTLock mobile app.
