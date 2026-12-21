@@ -136,6 +136,9 @@ export type RequestOptions = {
   sendBy?: number | undefined;
   // performance.now() time by which a retry, including its full timeout, must be able to finish
   finishBy?: number | undefined;
+  // Aborted once HomeKit stops waiting for the request: no attempt, the first included, is sent after it, and a wait
+  // for the gateway or before a retry ends there. An attempt already sent is left to finish.
+  signal?: AbortSignal | undefined;
   // Skip the request (it fails with skipped set) instead of waiting while the gateway queue is busy (polls)
   skipIfGatewayBusy?: boolean;
   // The caller logs a failure itself and says which lock it was (a poll logs once per run of failed polls); it is
@@ -184,10 +187,12 @@ export class TTLockApi {
   // too (see recordDiscoveryStateRead).
   private readonly recentPollsWithBattery = new Map<string, boolean[]>();
   // Gateway requests that are safe to send again after the gateway could not reach the lock (errcode 1): reads and
-  // lock/unlock. Not passcode add/delete, which TTLock may have applied.
+  // lock/unlock. Not passcode add/change/delete, which TTLock may have applied.
   private static readonly resendSafeGatewayEndpoints = ['lock/queryOpenState', 'lock/queryElectricQuantity', 'lock/lock', 'lock/unlock'];
-  // Requests that go through the lock's gateway; passcodes are added and deleted via the gateway (addType/deleteType 2)
-  private static readonly viaGatewayEndpoints = [...TTLockApi.resendSafeGatewayEndpoints, 'keyboardPwd/add', 'keyboardPwd/delete'];
+  // Passcodes are added, changed and deleted via the gateway (addType/changeType/deleteType 2)
+  private static readonly passcodeGatewayEndpoints = ['keyboardPwd/add', 'keyboardPwd/change', 'keyboardPwd/delete'];
+  // Requests that go through the lock's gateway
+  private static readonly viaGatewayEndpoints = [...TTLockApi.resendSafeGatewayEndpoints, ...TTLockApi.passcodeGatewayEndpoints];
   // Error codes TTLock returns for a rejected or expired token and for too many requests
   private static readonly authErrcodes = [10002, 10003, 10004, 10005, 10006];
   private static readonly rateLimitErrcodes = [10018, 10019, 10020];
@@ -388,7 +393,7 @@ export class TTLockApi {
       this.ensureNotStopped(endpoint, options, lastError);
       this.ensureTimeLeft(endpoint, options, lastError);
       // Held for this attempt only, so other requests can go between retries and while logging in again
-      const releaseGateway = viaGateway ? await this.acquireGatewayQueue(endpoint, options) : undefined;
+      const releaseGateway = viaGateway ? await this.acquireGatewayQueue(endpoint, options, lastError) : undefined;
       let attemptedToken: string | null;
       let normalized: TTLockApiError;
       try {
@@ -436,7 +441,8 @@ export class TTLockApi {
           `Retryable TTLock API error on ${endpoint}; category=${normalized.category}; ` +
           `attempt=${attempt + 1}/${this.maxRetries + 1}; retrying in ${delay}ms`,
         );
-        await this.sleep(delay);
+        // Ends early once HomeKit stops waiting; the retry is then not sent (checked at the top of the loop)
+        await this.sleep(delay, options.signal);
         continue;
       }
 
@@ -502,10 +508,11 @@ export class TTLockApi {
     return response.data as T;
   }
 
-  // A request whose time ran out is not sent. A retry that can no longer be sent in time ends with the failure
-  // that called for it.
+  // A request whose time ran out, or that HomeKit stopped waiting for, is not sent. A retry that can no longer be sent
+  // in time ends with the failure that called for it.
   private ensureTimeLeft(endpoint: string, options: RequestOptions, lastError: TTLockApiError | undefined): void {
-    if (options.sendBy === undefined || performance.now() <= options.sendBy) {
+    const stoppedWaiting = options.signal?.aborted === true;
+    if (!stoppedWaiting && (options.sendBy === undefined || performance.now() <= options.sendBy)) {
       return;
     }
     if (lastError) {
@@ -513,7 +520,9 @@ export class TTLockApi {
       throw lastError;
     }
     throw new TTLockApiError(
-      `Not sent: the time for ${endpoint} ran out before it could be sent`,
+      stoppedWaiting
+        ? `Not sent: HomeKit stopped waiting for ${endpoint} before it could be sent`
+        : `Not sent: the time for ${endpoint} ran out before it could be sent`,
       TTLockApiErrorCategory.DeadlineExpired,
       false,
       endpoint,
@@ -544,8 +553,13 @@ export class TTLockApi {
   }
 
   // Waits for this request's turn at the gateway, then for the gap after the previous gateway request. A poll does
-  // not wait: while another request holds the queue or waits for it, the poll is skipped.
-  private async acquireGatewayQueue(endpoint: string, options: RequestOptions): Promise<() => void> {
+  // not wait: while another request holds the queue or waits for it, the poll is skipped. A request HomeKit stops
+  // waiting for leaves the queue at once, or ends the gap early and is then not sent.
+  private async acquireGatewayQueue(
+    endpoint: string,
+    options: RequestOptions,
+    lastError: TTLockApiError | undefined,
+  ): Promise<() => void> {
     if (options.skipIfGatewayBusy && this.gatewayQueue.locked) {
       const skipped = new TTLockApiError(
         `Skipped ${endpoint}: the gateway is busy with another request`,
@@ -558,10 +572,17 @@ export class TTLockApi {
       skipped.wasLogged = true;
       throw skipped;
     }
-    const release = await this.gatewayQueue.acquire();
+    let release: () => void;
+    try {
+      release = await this.gatewayQueue.acquire(options.signal);
+    } catch (error) {
+      // HomeKit stopped waiting while the request waited its turn
+      this.ensureTimeLeft(endpoint, options, lastError);
+      throw error;
+    }
     const gapLeft = this.lastGatewayRequestEndAt + this.gatewayGapMs - performance.now();
     if (gapLeft > 0) {
-      await this.sleep(gapLeft);
+      await this.sleep(gapLeft, options.signal);
     }
     return release;
   }
@@ -882,19 +903,21 @@ export class TTLockApi {
     return baseDelay + jitter;
   }
 
-  // Ends early when the client stops, so a wait does not hold up Homebridge's shutdown
-  private sleep(ms: number): Promise<void> {
-    if (this.stopped) {
+  // Ends early when the client stops, so a wait does not hold up Homebridge's shutdown, and once signal aborts
+  private sleep(ms: number, signal?: AbortSignal): Promise<void> {
+    if (this.stopped || signal?.aborted) {
       return Promise.resolve();
     }
     return new Promise(resolve => {
       const wake = () => {
         clearTimeout(timer);
         this.sleepWakers.delete(wake);
+        signal?.removeEventListener('abort', wake);
         resolve();
       };
       const timer = setTimeout(wake, ms);
       this.sleepWakers.add(wake);
+      signal?.addEventListener('abort', wake, { once: true });
     });
   }
 
@@ -1318,27 +1341,40 @@ export class TTLockApi {
     return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
   }
 
-  // A passcode add or delete that got no answer may have been applied, so it is only sent again when it surely was
-  // not. sendBy: performance.now() time after which it is not sent, and by which a retry would have to finish.
-  public async addPasscode(lockId: string, passcode: string, sendBy?: number): Promise<{ keyboardPwdId: string }> {
+  // A passcode add, change or delete that got no answer may have been applied, so it is only sent again when it surely
+  // was not. signal: aborted once HomeKit stops waiting; nothing is sent after it, and a request already sent is left
+  // to finish.
+  public async addPasscode(lockId: string, passcode: string, signal?: AbortSignal): Promise<{ keyboardPwdId?: unknown }> {
     this.log.debug(`Adding passcode to lock: ${lockId}`);
-    const response = await this.makeAuthenticatedRequest<{ keyboardPwdId: string }>('keyboardPwd/add', 'POST', {
+    const response = await this.makeAuthenticatedRequest<{ keyboardPwdId?: unknown }>('keyboardPwd/add', 'POST', {
       lockId,
       keyboardPwd: passcode,
       keyboardPwdType: 2,
       addType: 2,
-    }, { retry: 'notSent', sendBy, finishBy: sendBy, priority: 'user' });
+    }, { retry: 'notSent', signal, priority: 'user' });
     this.log.debug(`Passcode added to lock: ${lockId}`);
     return response;
   }
 
-  public async deletePasscode(lockId: string, passcodeId: string, sendBy?: number): Promise<void> {
+  // Gives the passcode a new code, keeping its id. TTLock answers only whether it did.
+  public async changePasscode(lockId: string, passcodeId: string, passcode: string, signal?: AbortSignal): Promise<void> {
+    this.log.debug(`Changing passcode for lock: ${lockId}`);
+    await this.makeAuthenticatedRequest('keyboardPwd/change', 'POST', {
+      lockId,
+      keyboardPwdId: passcodeId,
+      newKeyboardPwd: passcode,
+      changeType: 2,
+    }, { retry: 'notSent', signal, priority: 'user' });
+    this.log.debug(`Passcode changed for lock: ${lockId}`);
+  }
+
+  public async deletePasscode(lockId: string, passcodeId: string, signal?: AbortSignal): Promise<void> {
     this.log.debug(`Deleting passcode for lock: ${lockId}`);
     await this.makeAuthenticatedRequest('keyboardPwd/delete', 'POST', {
       lockId,
       keyboardPwdId: passcodeId,
       deleteType: 2,
-    }, { retry: 'notSent', sendBy, finishBy: sendBy, priority: 'user' });
+    }, { retry: 'notSent', signal, priority: 'user' });
     this.log.debug(`Passcode deleted for lock: ${lockId}`);
   }
 }

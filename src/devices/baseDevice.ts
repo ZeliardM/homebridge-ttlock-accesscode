@@ -346,8 +346,21 @@ export default abstract class HomeKitDevice {
   public removeFromPlatform(): void {
     this.removedFromPlatform = true;
     void this.stopPolling();
+    this.releaseServices();
     // Release anything still waiting on this lock
     this.updateEmitter.emit('updateComplete');
+  }
+
+  // Homebridge is shutting down: polling stops, once the poll in progress is done, and the services let go of HomeKit
+  public async shutdown(): Promise<void> {
+    this.releaseServices();
+    await this.stopPolling(true);
+  }
+
+  // Lets go of what a service holds in HomeKit beyond its characteristics' handlers, once the lock is removed or
+  // Homebridge is shutting down
+  protected releaseServices(): void {
+    // Nothing by default
   }
 
   // Discovery reads every lock before it reports any of them, so the state, battery and passcodes it read can be
@@ -536,17 +549,7 @@ export default abstract class HomeKitDevice {
     descriptor: CharacteristicDescriptor,
     value: CharacteristicValue,
   ): Promise<void | string> {
-    const lockKey = this.makeLockKey();
-    this.writesWaiting++;
-    // withLock always runs the action, so the count always goes down again
-    return await this.withLock(lockKey, async () => {
-      this.writesWaiting--;
-      if (this.shouldSkipUpdate()) {
-        this.log.debug(
-          `Not sending the ${descriptor.name ?? descriptor.type.UUID} write: the lock was removed or Homebridge is shutting down`,
-        );
-        throw this.communicationFailure();
-      }
+    return await this.runWrite(`${descriptor.name ?? descriptor.type.UUID} write`, async () => {
       if (!this.deviceManager) {
         throw new Error('Device manager undefined');
       }
@@ -554,8 +557,6 @@ export default abstract class HomeKitDevice {
       // update the lock's sys_info as it is when the write runs
       const context = this.buildDescriptorContext();
       try {
-        this.isUpdating = true;
-        this.lastWriteAt = performance.now();
         const result = await descriptor.applySet!(value, context);
         let postSetValue: CharacteristicValue;
         let descriptorsToUpdate: CharacteristicDescriptor[] = [];
@@ -607,12 +608,71 @@ export default abstract class HomeKitDevice {
         }
         // Tell HomeKit the write failed. A lock command was answered already; it is reverted instead.
         throw this.communicationFailure();
+      }
+    });
+  }
+
+  // Runs a HomeKit write under the device lock, so no poll runs alongside it and discovery does not replace what it
+  // read or changed with an older read. Fails with a communication failure, sending nothing, once the lock is removed
+  // or Homebridge is shutting down. signal: once it aborts, a write still waiting for the device lock stops waiting
+  // and fails without running; a write already running is left to finish.
+  protected async runWrite<T>(what: string, write: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    if (signal?.aborted) {
+      throw this.stoppedWaitingError(what);
+    }
+    this.writesWaiting++;
+    let waiting = true;
+    const stopWaiting = () => {
+      if (waiting) {
+        waiting = false;
+        this.writesWaiting--;
+      }
+    };
+    // withLock always runs the action, so the count always goes down again
+    const run = this.withLock(this.makeLockKey(), async () => {
+      stopWaiting();
+      if (signal?.aborted) {
+        // Its caller was answered when HomeKit stopped waiting
+        throw this.stoppedWaitingError(what);
+      }
+      if (this.shouldSkipUpdate()) {
+        this.log.debug(`Not sending the ${what}: the lock was removed or Homebridge is shutting down`);
+        throw this.communicationFailure();
+      }
+      try {
+        this.isUpdating = true;
+        this.lastWriteAt = performance.now();
+        return await write();
       } finally {
         this.lastWriteAt = performance.now();
         this.isUpdating = false;
         this.updateEmitter.emit('updateComplete');
       }
     });
+    if (!signal) {
+      return await run;
+    }
+    return await new Promise<T>((resolve, reject) => {
+      const onAbort = () => {
+        // A write that is running ends when its requests do: one still waiting for the gateway stops there
+        if (waiting) {
+          stopWaiting();
+          reject(this.stoppedWaitingError(what));
+        }
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+      // Also takes the failure of a write that stopped waiting, which has no other handler
+      void run.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+    });
+  }
+
+  // A write HomeKit stopped waiting for before it could be sent
+  private stoppedWaitingError(what: string): TTLockApiError {
+    return new TTLockApiError(
+      `Not sent: HomeKit stopped waiting for the ${what} while it waited for the lock's other requests`,
+      TTLockApiErrorCategory.DeadlineExpired,
+      false,
+    );
   }
 
   // The lock answered (a poll read it, or TTLock carried out a command): it is reachable and seen now
@@ -790,14 +850,11 @@ export default abstract class HomeKitDevice {
       case C.LockCurrentState.UUID:
         return C.LockCurrentState.UNKNOWN;
       case C.LockTargetState.UUID:
-      case C.ConfigurationState.UUID:
         return 1;
       case C.BatteryLevel.UUID:
         return 100;
       case C.StatusLowBattery.UUID:
         return 0;
-      case C.AccessCodeSupportedConfiguration.UUID:
-        return 'AQEBAgEGAwEJBAEK';
       default:
         return '';
     }

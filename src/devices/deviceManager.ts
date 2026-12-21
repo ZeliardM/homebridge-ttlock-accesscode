@@ -10,7 +10,7 @@ import type { TTLockApi } from '../api/ttlockApi.js';
 import type { ApiCallPriority } from '../api/usageTracker.js';
 
 // HomeKit gives up on a write after 9 s (HAP answers OPERATION_TIMED_OUT); keep ~40 ms of it for the reply.
-// Access-code writes are answered when they are done, so they get this long.
+// A write answered when it is done gets this long.
 export const HOMEKIT_WRITE_TIME_LIMIT_MS = 8960;
 // A lock command is answered to HomeKit at once and sent in the background, but must not move the lock long after
 // it was asked to. Counted from the HomeKit request, so time spent waiting behind a poll counts too.
@@ -98,26 +98,23 @@ export default class DeviceManager {
     }
   }
 
-  async managePasscodes(
-    deviceId: string,
-    operation: string,
-    passcode?: string,
-  ): Promise<PasscodeList | { keyboardPwdId: string } | void> {
-    // An add or delete is not sent once HomeKit has stopped waiting for it. A read has no time limit, so the
-    // passcode list can still be refreshed after a slow write.
-    const sendBy = homeKitWriteDeadline.getStore();
-    // A failure is not logged here: the lock logs the failed access-code write
-    switch (operation) {
-      case 'add':
-        return await this.api.addPasscode(deviceId, passcode!, sendBy);
-      case 'delete':
-        await this.api.deletePasscode(deviceId, passcode!, sendBy);
-        break;
-      case 'get':
-        return await this.api.getPasscodes(deviceId, { retry: 'notSent', priority: 'user' });
-      default:
-        throw new Error(`Unsupported passcode operation: ${operation}`);
-    }
+  // The access-code calls fail without logging: the lock logs the failed access-code write. signal: aborted once
+  // HomeKit stops waiting; nothing is sent after it. A read leaves it out to read the list whatever HomeKit is waiting
+  // for, as after a change that failed.
+  async getPasscodes(deviceId: string, signal?: AbortSignal): Promise<PasscodeList> {
+    return await this.api.getPasscodes(deviceId, { retry: 'notSent', priority: 'user', signal });
+  }
+
+  async addPasscode(deviceId: string, passcode: string, signal: AbortSignal): Promise<{ keyboardPwdId?: unknown }> {
+    return await this.api.addPasscode(deviceId, passcode, signal);
+  }
+
+  async changePasscode(deviceId: string, passcodeId: string, passcode: string, signal: AbortSignal): Promise<void> {
+    await this.api.changePasscode(deviceId, passcodeId, passcode, signal);
+  }
+
+  async deletePasscode(deviceId: string, passcodeId: string, signal: AbortSignal): Promise<void> {
+    await this.api.deletePasscode(deviceId, passcodeId, signal);
   }
 
   // Only at debug: the caller logs the failure once, at the level it calls for
