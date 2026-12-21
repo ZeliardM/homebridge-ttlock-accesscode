@@ -1,4 +1,29 @@
 # Changelog
+
+## [v4.0.0](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v4.0.0)
+
+### Breaking Changes
+
+- [breaking-change] Hand the AccessCode service to HAP-NodeJS's AccessCodeManagement, which needs Homebridge 2.6.0-beta.9 [#182](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/182) (@ZeliardM)
+
+### Bug Fixes
+
+- [fix] Load without Homebridge in the plugin's tree, and build against Homebridge 2.6.0-beta.11 [#183](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/183) (@ZeliardM)
+
+### Other Changes
+
+- [other] Require Homebridge 2.6.0, the stable release with HAP-NodeJS 2.4.0, and update the dev dependencies [#191](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/191) (@ZeliardM)
+- npm-dev(deps-dev): bump eslint from 10.16.0 to 10.17.0 [#190](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/190) (@dependabot[bot])
+- npm-dev(deps-dev): bump rimraf from 6.1.4 to 6.1.5 [#189](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/189) (@dependabot[bot])
+- npm-dev(deps-dev): bump homebridge from 2.6.0-beta.12 to 2.6.0-beta.23 [#188](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/188) (@dependabot[bot])
+- npm-dev(deps-dev): bump @types/node from 26.6.11 to 26.6.12 [#187](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/187) (@dependabot[bot])
+- npm-dev(deps-dev): bump typescript-eslint from 8.75.0 to 8.76.0 [#186](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/186) (@dependabot[bot])
+- npm-dev(deps-dev): bump homebridge from 2.6.0-beta.11 to 2.6.0-beta.12 [#185](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/185) (@dependabot[bot])
+- [other] Update typescript-eslint to 8.75.0 [#184](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/184) (@ZeliardM)
+- Convert beta releases (v4.0.0-beta.0, v4.0.0-beta.1, v4.0.0-beta.2, v4.0.0-beta.3) to regular release v4.0.0 [beta-to-release] (@github-actions)
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-ttlock-accesscode/compare/v3.0.2...v4.0.0
+
 ## [v4.0.0-beta.3](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v4.0.0-beta.3) (2026-12-21)
 
 ### Other Changes
