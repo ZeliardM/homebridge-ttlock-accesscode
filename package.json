@@ -72,7 +72,7 @@
   ],
   "dependencies": {
     "@homebridge/plugin-ui-utils": "^2.3.1",
-    "axios": "^1.22.0"
+    "axios": "^1.23.0"
   },
   "overrides": {
     "nodemon": {
