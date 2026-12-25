@@ -3,6 +3,7 @@
 
 ### Other Changes
 
+- npm(deps): bump axios from 1.22.0 to 1.23.0 [#194](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/194) (@dependabot[bot])
 - npm-dev(deps-dev): bump typescript-eslint from 8.76.0 to 8.77.0 [#193](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/193) (@dependabot[bot])
 
 **Full Changelog**: https://github.com/ZeliardM/homebridge-ttlock-accesscode/compare/v4.0.0...v4.0.1-beta.0
