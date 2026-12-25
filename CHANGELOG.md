@@ -1,4 +1,11 @@
 # Changelog
+## [v4.0.1-beta.0](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v4.0.1-beta.0)
+
+### Other Changes
+
+- npm-dev(deps-dev): bump typescript-eslint from 8.76.0 to 8.77.0 [#193](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/193) (@dependabot[bot])
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-ttlock-accesscode/compare/v4.0.0...v4.0.1-beta.0
 
 ## [v4.0.0](https://github.com/ZeliardM/homebridge-ttlock-accesscode/releases/tag/v4.0.0) (2026-12-21)
 
