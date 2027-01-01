@@ -4,6 +4,7 @@
 ### Other Changes
 
 - npm-dev(deps-dev): bump @stylistic/eslint-plugin from 6.1.0 to 6.1.2 [#199](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/199) (@dependabot[bot])
+- npm-dev(deps-dev): bump nodemon from 3.1.14 to 3.1.15 [#198](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/198) (@dependabot[bot])
 - npm-dev(deps-dev): bump typescript-eslint from 8.77.0 to 8.79.0 [#197](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/197) (@dependabot[bot])
 - npm-dev(deps-dev): bump rimraf from 6.1.6 to 6.1.7 [#196](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/196) (@dependabot[bot])
 - npm(deps): bump axios from 1.22.0 to 1.23.0 [#194](https://github.com/ZeliardM/homebridge-ttlock-accesscode/pull/194) (@dependabot[bot])
